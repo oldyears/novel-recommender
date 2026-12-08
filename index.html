@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>寻书斋 · 个人网文推荐系统</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="seal">书</div>
+        <div>
+          <h1>寻书斋</h1>
+          <p class="subtitle">中文网文口味档案 · 情感拉扯与后期避雷推荐系统</p>
+        </div>
+      </div>
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab active" data-tab="discover">寻书推荐</button>
+        <button class="nav-tab" data-tab="library">书库与口味档案</button>
+        <button class="nav-tab" data-tab="settings">模型与数据</button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- Tab 1: Discover -->
+      <section id="tab-discover" class="tab-panel active">
+        <div class="discover-grid">
+          <aside class="panel query-panel">
+            <div class="panel-head">
+              <h2>找书条件</h2>
+              <button id="btn-clear-query" class="btn-ghost btn-sm" type="button">清空条件</button>
+            </div>
+
+            <div class="field">
+              <label for="query-input">描述想看的类型、桥段或忌讳</label>
+              <textarea
+                id="query-input"
+                rows="3"
+                placeholder="例如：类似《仙子，请听我解释》前期的古风拉扯，但不要后期原女主掉线、不要发刀、不要油腻文抄"
+              ></textarea>
+              <div class="preset-row" id="query-presets">
+                <button type="button" class="chip-btn" data-preset="古风江湖庙堂，多女主拉扯互动多，不发刀大团圆">江湖庙堂+稳HE</button>
+                <button type="button" class="chip-btn" data-preset="穿书反派开局，被高冷仙子拿捏，极限情感拉扯，不要太监">穿书反派+极限拉扯</button>
+                <button type="button" class="chip-btn" data-preset="单女主或精简女主，最初女主从头伴到尾，相爱相杀">精简女主+原女主稳</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>类似这几本书（正向参照）</label>
+              <div id="positive-anchors" class="anchor-picker"></div>
+            </div>
+
+            <div class="field">
+              <label>避开这种风格（负向排除）</label>
+              <div id="negative-anchors" class="anchor-picker"></div>
+            </div>
+
+            <div class="field-row">
+              <label class="toggle-line">
+                <input type="checkbox" id="filter-completed" />
+                <span>只看已完结作品</span>
+              </label>
+              <label class="toggle-line">
+                <input type="checkbox" id="filter-include-read" />
+                <span>包含已标记喜欢/已读的书</span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label>女主模式筛选（留空表示不限）</label>
+              <div id="romance-filters" class="chip-group"></div>
+            </div>
+
+            <div class="field">
+              <label>避雷红线（命中自动过滤）</label>
+              <div id="warning-filters" class="chip-group"></div>
+            </div>
+
+            <div class="action-stack">
+              <button id="btn-local-match" class="btn-primary" type="button">本地书库匹配</button>
+              <div class="action-row">
+                <button id="btn-ai-match" class="btn-accent" type="button">AI 扩展寻书</button>
+                <button id="btn-copy-prompt" class="btn-secondary" type="button">复制提示词</button>
+              </div>
+              <p id="ai-status-hint" class="hint-text"></p>
+            </div>
+          </aside>
+
+          <section class="results-column">
+            <div id="intent-summary" class="intent-banner hidden"></div>
+
+            <div id="ai-results-section" class="results-block hidden">
+              <div class="section-head">
+                <h3>AI 扩展推荐（库外新书）</h3>
+                <span id="ai-results-meta" class="meta-text"></span>
+              </div>
+              <div id="ai-results-list" class="cards-list"></div>
+            </div>
+
+            <div class="results-block">
+              <div class="section-head">
+                <h3>本地书库匹配结果</h3>
+                <span id="local-results-meta" class="meta-text"></span>
+              </div>
+              <div id="local-results-list" class="cards-list"></div>
+            </div>
+
+            <details id="filtered-out-box" class="filtered-box hidden">
+              <summary id="filtered-out-summary">已过滤书籍</summary>
+              <div id="filtered-out-list" class="filtered-list"></div>
+            </details>
+          </section>
+        </div>
+      </section>
+
+      <!-- Tab 2: Library & Profile -->
+      <section id="tab-library" class="tab-panel">
+        <div class="panel profile-card">
+          <div class="panel-head">
+            <div>
+              <h2>我的长期口味档案</h2>
+              <p class="hint-text">找书时会自动作为背景权重和避雷规则参考，也可随时微调。</p>
+            </div>
+            <button id="btn-save-profile" class="btn-primary" type="button">保存口味档案</button>
+          </div>
+          <div class="profile-grid">
+            <div class="field">
+              <label for="profile-genres">偏爱题材（逗号分隔）</label>
+              <input id="profile-genres" type="text" />
+            </div>
+            <div class="field">
+              <label for="profile-tags">偏爱看点（逗号分隔）</label>
+              <input id="profile-tags" type="text" />
+            </div>
+            <div class="field">
+              <label for="profile-notes">我的阅读原则 / 补充说明</label>
+              <textarea id="profile-notes" rows="2"></textarea>
+            </div>
+            <div class="field">
+              <label>默认避雷红线</label>
+              <div id="profile-warnings" class="chip-group"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel library-panel">
+          <div class="panel-head library-toolbar">
+            <div class="library-filters">
+              <button class="filter-pill active" data-rating="all" type="button">全部</button>
+              <button class="filter-pill" data-rating="liked" type="button">喜欢</button>
+              <button class="filter-pill" data-rating="wishlist" type="button">待看</button>
+              <button class="filter-pill" data-rating="read" type="button">已读</button>
+              <button class="filter-pill" data-rating="disliked" type="button">踩雷</button>
+              <button class="filter-pill" data-rating="unread" type="button">未读</button>
+            </div>
+            <div class="library-actions">
+              <input id="library-search" type="search" placeholder="搜书名 / 作者 / 标签..." />
+              <button id="btn-add-book" class="btn-primary" type="button">+ 收录新书</button>
+            </div>
+          </div>
+          <div id="library-list" class="library-grid"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Settings -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="settings-grid">
+          <div class="panel">
+            <h2>大模型 API 配置（可选）</h2>
+            <p class="hint-text">配置任意 OpenAI 兼容接口后，可点击「AI 扩展寻书」在本地书库之外搜索同类新书。密钥仅保存在当前设备（本地服务存在 <code>data/settings.json</code>，网页版存在浏览器 <code>localStorage</code>），不会上传至仓库。</p>
+
+            <div class="preset-row" id="ai-presets">
+              <button type="button" class="chip-btn" data-url="https://api.deepseek.com/v1" data-model="deepseek-chat">DeepSeek</button>
+              <button type="button" class="chip-btn" data-url="https://api.openai.com/v1" data-model="gpt-4o-mini">OpenAI</button>
+              <button type="button" class="chip-btn" data-url="https://generativelanguage.googleapis.com/v1beta/openai" data-model="gemini-2.5-flash">Gemini</button>
+              <button type="button" class="chip-btn" data-url="http://127.0.0.1:11434/v1" data-model="qwen2.5:14b">本地 Ollama</button>
+            </div>
+
+            <div class="field">
+              <label for="setting-baseurl">Base URL</label>
+              <input id="setting-baseurl" type="url" placeholder="https://api.deepseek.com/v1" />
+            </div>
+            <div class="field">
+              <label for="setting-model">模型名称</label>
+              <input id="setting-model" type="text" placeholder="deepseek-chat" />
+            </div>
+            <div class="field">
+              <label for="setting-apikey">API Key</label>
+              <input id="setting-apikey" type="password" placeholder="留空表示保留当前已保存的 Key" />
+              <p id="setting-key-status" class="hint-text"></p>
+            </div>
+
+            <div class="action-row">
+              <button id="btn-save-settings" class="btn-primary" type="button">保存设置</button>
+              <button id="btn-test-ai" class="btn-secondary" type="button">测试连接</button>
+              <button id="btn-clear-key" class="btn-ghost" type="button">清除 Key</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>书库备份与重置</h2>
+            <p class="hint-text">支持随时导出 JSON 备份迁移设备（本地运行自动同步到 <code>data/</code> 目录，GitHub Pages 纯静态版自动保存在浏览器 <code>localStorage</code>）。</p>
+            <div class="action-stack">
+              <button id="btn-export-data" class="btn-secondary" type="button">导出书库与口味档案 (.json)</button>
+              <label class="file-btn btn-secondary">
+                导入备份文件 (.json)
+                <input id="input-import-data" type="file" accept="application/json" hidden />
+              </label>
+              <button id="btn-reset-data" class="btn-danger-outline" type="button">恢复初始精选书库</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add/Edit Book Modal -->
+  <div id="book-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="panel-head">
+        <h3 id="modal-title">收录新书</h3>
+        <button id="btn-close-modal" class="btn-ghost btn-sm" type="button">关闭</button>
+      </div>
+      <form id="book-form" class="modal-form">
+        <input type="hidden" id="book-id" />
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="book-title">书名 *</label>
+            <input id="book-title" required type="text" />
+          </div>
+          <div class="field">
+            <label for="book-author">作者 *</label>
+            <input id="book-author" required type="text" />
+          </div>
+          <div class="field">
+            <label for="book-platform">平台</label>
+            <input id="book-platform" type="text" value="起点中文网" />
+          </div>
+          <div class="field">
+            <label for="book-status">完结状态</label>
+            <select id="book-status">
+              <option value="已完结">已完结</option>
+              <option value="连载中">连载中</option>
+              <option value="太监/断更">太监/断更</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="book-words">字数（万字）</label>
+            <input id="book-words" type="number" min="0" value="150" />
+          </div>
+          <div class="field">
+            <label for="book-romance">女主模式</label>
+            <select id="book-romance">
+              <option value="单女主">单女主</option>
+              <option value="双女主">双女主</option>
+              <option value="精简多女主(3-5)">精简多女主(3-5)</option>
+              <option value="大后宫(6+)">大后宫(6+)</option>
+              <option value="无女主">无女主</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="book-early">前期评分 (1-5)</label>
+            <input id="book-early" type="number" min="1" max="5" value="4" />
+          </div>
+          <div class="field">
+            <label for="book-mid">中期评分 (1-5)</label>
+            <input id="book-mid" type="number" min="1" max="5" value="4" />
+          </div>
+          <div class="field">
+            <label for="book-late">后期评分 (0-5)</label>
+            <input id="book-late" type="number" min="0" max="5" value="4" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="book-ending">结局类型</label>
+            <input id="book-ending" type="text" value="HE" placeholder="HE / 开放式 / 烂尾 / 未完结" />
+          </div>
+          <div class="field">
+            <label for="book-rating">我的标记</label>
+            <select id="book-rating">
+              <option value="unread">未读</option>
+              <option value="wishlist">待看</option>
+              <option value="liked">喜欢</option>
+              <option value="read">已读</option>
+              <option value="disliked">踩雷</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="book-genres">题材标签（逗号分隔）</label>
+          <input id="book-genres" type="text" placeholder="仙侠, 江湖庙堂, 轻小说" />
+        </div>
+        <div class="field">
+          <label for="book-tags">看点标签（逗号分隔）</label>
+          <input id="book-tags" type="text" placeholder="情感拉扯, 原女主稳, 不发刀" />
+        </div>
+        <div class="field">
+          <label for="book-warnings">避雷标签（逗号分隔）</label>
+          <input id="book-warnings" type="text" placeholder="后期崩盘, 死女/发刀, NTR/擦边" />
+        </div>
+        <div class="field">
+          <label for="book-summary">核心简介</label>
+          <textarea id="book-summary" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="book-pull">女主与拉扯看点</label>
+          <textarea id="book-pull" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="book-caveats">提前排雷 / 缺点</label>
+          <textarea id="book-caveats" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="book-note">个人笔记</label>
+          <textarea id="book-note" rows="2"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-delete-book" class="btn-danger-outline hidden" type="button">删除本书</button>
+          <div class="action-row">
+            <button id="btn-cancel-modal" class="btn-ghost" type="button">取消</button>
+            <button class="btn-primary" type="submit">保存书籍</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./ui/app.js"></script>
+</body>
+</html>
